@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  backend:
+    container_name: whaleeye-backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.backend
+    environment:
+      UVICORN_HOST: 0.0.0.0
+      UVICORN_PORT: 8000
+      MEXC_API_KEY: ${MEXC_API_KEY}
+      MEXC_API_SECRET: ${MEXC_API_SECRET}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      ENV: ${ENV:-production}
+      RISK_PER_TRADE: ${RISK_PER_TRADE:-0.02}
+      LEVERAGE: ${LEVERAGE:-5}
+      USE_CCXT: ${USE_CCXT:-false}
+    expose:
+      - "8000"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 8
+
+  frontend:
+    container_name: whaleeye-frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.frontend
+    environment:
+      REACT_APP_API_URL: http://backend:8000
+      NODE_ENV: production
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000"]
+      interval: 30s
+      timeout: 5s
+      retries: 8
